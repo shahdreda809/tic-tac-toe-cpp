@@ -1,29 +1,24 @@
 #include "Board.h"
-#include "HumanPlayer.h"
-#include "ComputerPlayer.h"
-#include "RandomStrategy.h"
+#include "MediumStrategy.h"
 #include <iostream>
-#include <cstdlib>
-#include <ctime>
 
 int main() {
-    std::srand(static_cast<unsigned>(std::time(nullptr)));
+    MediumStrategy strategy;
 
-    Board board;
-    HumanPlayer humanPlayer('X');
-    ComputerPlayer computerPlayer('O', new RandomStrategy());
+    Board winBoard;
+    winBoard.placeMark(0, 0, 'X');
+    winBoard.placeMark(2, 2, 'X');
+    winBoard.placeMark(1, 0, 'O');
+    winBoard.placeMark(1, 1, 'O');
+    std::pair<int, int> move = strategy.chooseMove(winBoard, 'O');
+    std::cout << "Win test: " << move.first << "," << move.second << " (expected 1,2)\n";
 
-    Player* player1 = &humanPlayer;
-    Player* player2 = &computerPlayer;
-    Player* current = player1;
+    Board blockBoard;
+    blockBoard.placeMark(0, 0, 'X');
+    blockBoard.placeMark(0, 1, 'X');
+    blockBoard.placeMark(2, 2, 'O');
+    move = strategy.chooseMove(blockBoard, 'O');
+    std::cout << "Block test: " << move.first << "," << move.second << " (expected 0,2)\n";
 
-    for (int i = 0; i < 4; i++) {
-        board.display();
-        std::pair<int, int> move = current->chooseMove(board);
-        board.placeMark(move.first, move.second, current->getSymbol());
-        current = (current == player1) ? player2 : player1;
-    }
-
-    board.display();
     return 0;
 }
