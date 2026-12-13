@@ -1,7 +1,8 @@
 #include "Board.h"
-#include "MinimaxStrategy.h"
 #include "RandomStrategy.h"
-#include <iostream>
+#include "MediumStrategy.h"
+#include "MinimaxStrategy.h"
+#include "TestUtils.h"
 #include <cstdlib>
 #include <ctime>
 
@@ -22,37 +23,62 @@ char playGame(Strategy& first, Strategy& second) {
 
 int main() {
     std::srand(static_cast<unsigned>(std::time(nullptr)));
-    MinimaxStrategy minimax;
-    RandomStrategy random;
+
+    RandomStrategy randomStrategy;
+    MediumStrategy mediumStrategy;
+    MinimaxStrategy minimaxStrategy;
+
+    Board almostFull;
+    for (int i = 0; i < 3; i++) {
+        for (int j = 0; j < 3; j++) {
+            if (i != 1 || j != 1) {
+                almostFull.placeMark(i, j, 'X');
+            }
+        }
+    }
+    std::pair<int, int> move = randomStrategy.chooseMove(almostFull, 'O');
+    check("Random picks the only empty cell", move.first == 1 && move.second == 1);
 
     Board winBoard;
     winBoard.placeMark(0, 0, 'X');
     winBoard.placeMark(2, 2, 'X');
     winBoard.placeMark(1, 0, 'O');
     winBoard.placeMark(1, 1, 'O');
-    std::pair<int, int> move = minimax.chooseMove(winBoard, 'O');
-    std::cout << "Win test: " << move.first << "," << move.second << " (expected 1,2)\n";
+    move = mediumStrategy.chooseMove(winBoard, 'O');
+    check("Medium takes the winning move", move.first == 1 && move.second == 2);
+    move = minimaxStrategy.chooseMove(winBoard, 'O');
+    check("Minimax takes the winning move", move.first == 1 && move.second == 2);
 
     Board blockBoard;
     blockBoard.placeMark(0, 0, 'X');
     blockBoard.placeMark(0, 1, 'X');
     blockBoard.placeMark(2, 2, 'O');
-    move = minimax.chooseMove(blockBoard, 'O');
-    std::cout << "Block test: " << move.first << "," << move.second << " (expected 0,2)\n";
+    move = mediumStrategy.chooseMove(blockBoard, 'O');
+    check("Medium blocks the opponent", move.first == 0 && move.second == 2);
+    move = minimaxStrategy.chooseMove(blockBoard, 'O');
+    check("Minimax blocks the opponent", move.first == 0 && move.second == 2);
 
-    int losses = 0;
-    for (int i = 0; i < 50; i++) {
-        if (playGame(minimax, random) == 'O') {
-            losses++;
+    Board bothBoard;
+    bothBoard.placeMark(0, 0, 'X');
+    bothBoard.placeMark(0, 1, 'X');
+    bothBoard.placeMark(1, 0, 'O');
+    bothBoard.placeMark(1, 1, 'O');
+    move = mediumStrategy.chooseMove(bothBoard, 'O');
+    check("Medium prefers winning over blocking", move.first == 1 && move.second == 2);
+
+    int minimaxLosses = 0;
+    for (int i = 0; i < 20; i++) {
+        if (playGame(minimaxStrategy, randomStrategy) == 'O') {
+            minimaxLosses++;
         }
-        if (playGame(random, minimax) == 'X') {
-            losses++;
+        if (playGame(randomStrategy, minimaxStrategy) == 'X') {
+            minimaxLosses++;
         }
     }
-    std::cout << "Minimax losses vs Random in 100 games: " << losses << " (expected 0)\n";
+    check("Minimax never loses to Random in 40 games", minimaxLosses == 0);
 
-    char result = playGame(minimax, minimax);
-    std::cout << "Minimax vs Minimax: " << (result == ' ' ? "Draw" : "Win") << " (expected Draw)\n";
+    char result = playGame(minimaxStrategy, minimaxStrategy);
+    check("Minimax vs Minimax is a draw", result == ' ');
 
-    return 0;
+    return summary();
 }
