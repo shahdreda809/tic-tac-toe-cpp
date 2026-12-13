@@ -6,6 +6,7 @@ Board::Board() {
 }
 
 bool Board::isCellEmpty(int row, int col) const {
+    // Reject positions outside the 3x3 grid so we never read out of bounds.
     if (row < 0 || row > 2 || col < 0 || col > 2) {
         return false;
     }
@@ -22,13 +23,17 @@ bool Board::placeMark(int row, int col, char symbol) {
 
 char Board::checkWinner() const {
     for (int i = 0; i < 3; i++) {
+        // Row i: all three cells match and are not empty.
         if (grid[i][0] != ' ' && grid[i][0] == grid[i][1] && grid[i][1] == grid[i][2]) {
             return grid[i][0];
         }
+        // Column i: all three cells match and are not empty.
         if (grid[0][i] != ' ' && grid[0][i] == grid[1][i] && grid[1][i] == grid[2][i]) {
             return grid[0][i];
         }
     }
+
+    // Both diagonals pass through the center cell, so check it once.
     if (grid[1][1] != ' ') {
         if (grid[0][0] == grid[1][1] && grid[1][1] == grid[2][2]) {
             return grid[1][1];
