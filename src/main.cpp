@@ -1,58 +1,79 @@
-#include "Board.h"
-#include "MinimaxStrategy.h"
+#include "Game.h"
+#include "HumanPlayer.h"
+#include "ComputerPlayer.h"
 #include "RandomStrategy.h"
+#include "MediumStrategy.h"
+#include "MinimaxStrategy.h"
 #include <iostream>
+#include <string>
+#include <limits>
 #include <cstdlib>
 #include <ctime>
 
-char playGame(Strategy& first, Strategy& second) {
-    Board board;
-    Strategy* strategies[2] = {&first, &second};
-    char symbols[2] = {'X', 'O'};
-    int turn = 0;
-
-    while (board.checkWinner() == ' ' && !board.isFull()) {
-        int idx = turn % 2;
-        std::pair<int, int> move = strategies[idx]->chooseMove(board, symbols[idx]);
-        board.placeMark(move.first, move.second, symbols[idx]);
-        turn++;
+int readChoice(const std::string& prompt, int low, int high) {
+    int value;
+    while (true) {
+        std::cout << prompt;
+        if (!(std::cin >> value)) {
+            std::cin.clear();
+            std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+            std::cout << "Invalid input. Please enter a number.\n";
+            continue;
+        }
+        if (value < low || value > high) {
+            std::cout << "Please choose a number between " << low << " and " << high << ".\n";
+            continue;
+        }
+        return value;
     }
-    return board.checkWinner();
+}
+
+Strategy* createStrategy(int difficulty) {
+    if (difficulty == 1) {
+        return new RandomStrategy();
+    }
+    if (difficulty == 2) {
+        return new MediumStrategy();
+    }
+    return new MinimaxStrategy();
 }
 
 int main() {
     std::srand(static_cast<unsigned>(std::time(nullptr)));
-    MinimaxStrategy minimax;
-    RandomStrategy random;
 
-    Board winBoard;
-    winBoard.placeMark(0, 0, 'X');
-    winBoard.placeMark(2, 2, 'X');
-    winBoard.placeMark(1, 0, 'O');
-    winBoard.placeMark(1, 1, 'O');
-    std::pair<int, int> move = minimax.chooseMove(winBoard, 'O');
-    std::cout << "Win test: " << move.first << "," << move.second << " (expected 1,2)\n";
+    std::cout << "=== Tic-Tac-Toe ===\n";
+    int mode = readChoice("1. Player vs Player\n2. Player vs Computer\nChoose mode: ", 1, 2);
 
-    Board blockBoard;
-    blockBoard.placeMark(0, 0, 'X');
-    blockBoard.placeMark(0, 1, 'X');
-    blockBoard.placeMark(2, 2, 'O');
-    move = minimax.chooseMove(blockBoard, 'O');
-    std::cout << "Block test: " << move.first << "," << move.second << " (expected 0,2)\n";
+    Player* first;
+    Player* second;
 
-    int losses = 0;
-    for (int i = 0; i < 50; i++) {
-        if (playGame(minimax, random) == 'O') {
-            losses++;
-        }
-        if (playGame(random, minimax) == 'X') {
-            losses++;
+    if (mode == 1) {
+        first = new HumanPlayer('X');
+        second = new HumanPlayer('O');
+    } else {
+        int difficulty = readChoice("1. Easy\n2. Medium\n3. Hard\nChoose difficulty: ", 1, 3);
+        int symbolChoice = readChoice("1. X\n2. O\nChoose your symbol: ", 1, 2);
+        int firstChoice = readChoice("1. You\n2. Computer\nWho moves first? ", 1, 2);
+
+        char humanSymbol = (symbolChoice == 1) ? 'X' : 'O';
+        char computerSymbol = (humanSymbol == 'X') ? 'O' : 'X';
+
+        Player* human = new HumanPlayer(humanSymbol);
+        Player* computer = new ComputerPlayer(computerSymbol, createStrategy(difficulty));
+
+        if (firstChoice == 1) {
+            first = human;
+            second = computer;
+        } else {
+            first = computer;
+            second = human;
         }
     }
-    std::cout << "Minimax losses vs Random in 100 games: " << losses << " (expected 0)\n";
 
-    char result = playGame(minimax, minimax);
-    std::cout << "Minimax vs Minimax: " << (result == ' ' ? "Draw" : "Win") << " (expected Draw)\n";
+    Game game(first, second);
+    game.play();
 
+    delete first;
+    delete second;
     return 0;
 }
