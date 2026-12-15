@@ -259,7 +259,7 @@ tic-tac-toe-cpp/
 
 ## Author
 
-**Shahd Reda**
+**Shahd Reda**<br>
 Faculty of Artificial Intelligence, Kafr El-Sheikh University
 
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Shahd%20Reda-0A66C2?logo=linkedin&logoColor=white)](https://www.linkedin.com/in/shahd-reda-6b6609392)
